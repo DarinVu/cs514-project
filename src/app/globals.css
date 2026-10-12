@@ -1,0 +1,58 @@
+@import "tailwindcss";
+
+/*
+ * SDSU-ish palette: scarlet accent on a warm neutral ground.
+ * Every token is defined here for light mode, then redefined under the
+ * dark-mode media query. Add new colors as tokens, not as one-off hex values.
+ */
+:root {
+  --background: #faf9f7;
+  --surface: #ffffff;
+  --surface-muted: #f3f1ee;
+  --foreground: #1a1816;
+  --muted: #6b6560;
+  --border: #e3dfda;
+  --accent: #a6192e;
+  --accent-soft: #fdeef0;
+  --accent-contrast: #ffffff;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #141311;
+    --surface: #1d1c1a;
+    --surface-muted: #262422;
+    --foreground: #f2efec;
+    --muted: #a39d97;
+    --border: #332f2c;
+    --accent: #e8475f;
+    --accent-soft: #2a1619;
+    --accent-contrast: #1a1816;
+  }
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-surface: var(--surface);
+  --color-surface-muted: var(--surface-muted);
+  --color-foreground: var(--foreground);
+  --color-muted: var(--muted);
+  --color-border: var(--border);
+  --color-accent: var(--accent);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-contrast: var(--accent-contrast);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-sans), system-ui, sans-serif;
+}
+
+/* Keyboard focus should always be obvious — several pages are form-heavy. */
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
