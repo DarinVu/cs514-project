@@ -8,6 +8,7 @@ const LINKS = [
   { href: "/report", label: "Report" },
   { href: "/analytics", label: "Analytics" },
   { href: "/friends", label: "Friends" },
+  { href: "/about", label: "About" },
 ] as const;
 
 export function NavBar() {
