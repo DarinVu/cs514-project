@@ -32,7 +32,7 @@ const BLOG = [
   },
   {
     author: "Nester",
-    body: "SDSU Food is a web-based dining discovery application that is designed to help San Diego State University students make more informed decisions about where and when to eat on campus. The application allows users to explore nearby dining locations, view menus and prices, compare restaurant ratings, and check estimated wait times and crowd levels. I believe that our project is unique because of its integration of social features with dining analytics; allowing users to understand and interpret dining activity through a more  interactive user friendly experience. By combining community tabs, dining analytics, and social interaction into a single website that is designed for the SDSU students we provide a unique and useful experience.",
+    body: "SDSU Food is a web-based dining discovery application designed to help San Diego State University students make more informed decisions about where and when to eat on campus. The application allows users to explore dining locations, view menus and prices, compare restaurant ratings, and check estimated wait times and crowd levels. I believe that our project is unique because of its integration of social features with dining analytics, allowing users to understand dining activity through a more interactive and user-friendly experience. As the Client Relations Lead, I focused on improving the product overview, user instructions, and incorporating feedback received throughout development. Based on this feedback, our team introduced improvements to the reliability of wait-time reporting and the overall user experience. By combining these features into a single website designed for SDSU students, we hope to provide a useful resource for the campus community.",
   },
   {
     author: "Orgun",
@@ -61,14 +61,14 @@ export default function AboutPage() {
           <CardTitle>Our Mission</CardTitle>
           <p className="text-sm text-muted">
             We at SDSU Food strive to ensure that students do not have to
-            sacrifice good nutrition in the pursuit of education. We hope to
-            provide a clean and easy to use, community driven, web application
-            for students to be able to determine how busy on-campus restaurants
-            and eateries are. We hope that by providing this kind of
-            information to SDSU students, that we can prevent congestion within
-            the commands and pavilions. Students armed with knowledge of where
-            they can get food during their passing periods, are students that
-            are energized to arm themselves with knowledge in the classroom.
+            sacrifice good nutrition in the pursuit of education. Our mission
+            is to provide a clean, easy-to-use, community-driven web application
+            that helps students determine how busy on-campus restaurants and
+            eateries are. By providing estimated wait times and dining
+            information, we hope to reduce congestion within campus dining
+            areas and allow students to make better use of their time between
+            classes. We believe that students who have enough time to enjoy
+            a meal are better prepared to succeed in the classroom.
           </p>
         </Card>
 
@@ -87,20 +87,54 @@ export default function AboutPage() {
         <Card>
           <CardTitle>The Solution (Value)</CardTitle>
           <p className="text-sm text-muted">
-            For most companies, this goal (maintaining accurate data of foot
-            traffic) is untenable. Being that dedicated to realtime data
-            requires a dedication to the community that you serve. As SDSU
-            students, we have that dedication because it is our very own
-            community that we seek to serve. We will be providing an API for
-            students to keep track of activity, discounts, and promotions,
-            around campus. We also hope to send push notifications to further
-            reduce the time it takes to search for a short line on campus. In
-            doing so, we hope to achieve our mission statement in allowing
-            students to be aware of the foot traffic on campus, so that they
-            may be able to simply get a bite to eat between classes.
+            Maintaining accurate dining activity information requires
+            participation from the community that we serve. As SDSU
+            students, we understand the difficulties of finding time
+            to eat between classes because it is our very own community
+            that we seek to serve. SDSU Food brings together restaurant
+            information, menus, prices, dining deals, ratings, and
+            student-reported wait times into a single web application.
+
+            Throughout development, our team worked toward integrating
+            a database to support student accounts, reviews, wait-time
+            reports, and dining analytics. By combining these features,
+            we hope to give students the information they need to make
+            better dining decisions and reduce the time spent searching
+            for a place to eat on campus.
           </p>
         </Card>
-
+        <Card>
+          <CardTitle>Product Vision</CardTitle>
+          <p className="text-sm text-muted">
+            Our vision for SDSU Food is to establish a centralized
+            dining resource that students can rely on throughout their
+            time at SDSU. As more students contribute to the application,
+            we hope to provide more useful dining information and
+            recommendations based on their needs and preferences.
+            In the future, we hope to introduce push notifications,
+            public API access, and improved recommendations to further
+            assist students in making dining decisions.
+          </p>
+        </Card>
+        <Card>
+          <CardTitle>Improvements Based on Feedback</CardTitle>
+          <p className="text-sm text-muted">
+            Throughout the development of SDSU Food, our team received
+            feedback regarding the reliability of student-reported wait
+            times. One concern was that students could submit multiple
+            reports within a short period of time, while another was
+            that older reports could affect the accuracy of current
+            wait-time estimates.
+          </p>
+          <p className="mt-2 text-sm text-muted">
+            To address these concerns, our final database implementation
+            includes a reporting limit of one submission per user, per
+            eatery, every ten minutes. Current wait-time estimates are
+            calculated using the median of reports submitted within the
+            previous 45 minutes. These improvements are intended to
+            provide students with more reliable dining information.
+          </p>
+        </Card>
         <Card>
           <CardTitle>Downloads</CardTitle>
           <ul className="grid gap-3 sm:grid-cols-2">
@@ -123,8 +157,24 @@ export default function AboutPage() {
 
         <Card>
           <CardTitle>Summary of Work Without AI</CardTitle>
-          {/* TODO: keep this updated as the project progresses. */}
-          <div className="min-h-32 rounded-lg border border-dashed border-border" />
+          <p className="text-sm text-muted">
+            Throughout the development of SDSU Food, our team was
+            responsible for identifying the problem, researching campus
+            dining needs, establishing product requirements, and
+            designing the database structure. This included creating
+            the entity-relationship model, normalizing the database,
+            developing the 12-table relational schema, and implementing
+            SQL views, functions, triggers, constraints, and row-level
+            security.
+          </p>
+          <p className="mt-2 text-sm text-muted">
+            Our team also contributed to database integration,
+            authentication, product evaluation, and incorporating
+            feedback received throughout the semester. AI was used
+            to assist with initial frontend development, sample data,
+            debugging, and documentation. Suggestions provided by AI
+            were reviewed and evaluated by our team.
+          </p>
         </Card>
 
         <Card>
