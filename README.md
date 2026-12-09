@@ -35,7 +35,7 @@ URL, which is the easiest way to review each other's work.
 
 | Route | What's there |
 | --- | --- |
-| `/` | Browse eateries. Search by name, cuisine, or dish; sort by rating, wait, or price; filter to meal-plan and deal spots. Today's deals up top. |
+| `/` | Browse eateries. Search by name, cuisine, or dish; sort by rating, wait, or price; filter to spots that are open now (on campus time), take the meal plan, or have a deal. Today's deals up top. |
 | `/eateries/[id]` | One eatery: menu, hours, deals, ratings breakdown, busyness-by-hour chart, reviews, review form |
 | `/report` | Self-report busyness and wait time, plus the latest reports from others |
 | `/analytics` | Traffic trends by hour and by weekday, per eatery, plus a comparison table |

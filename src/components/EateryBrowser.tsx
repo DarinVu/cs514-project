@@ -23,15 +23,21 @@ export function EateryBrowser({
   eateries,
   deals,
   today,
+  openNowIds,
 }: {
   eateries: Eatery[];
   deals: Deal[];
   today: Weekday;
+  /** Ids of eateries open at request time, worked out on the server. */
+  openNowIds: string[];
 }) {
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState<SortKey>("recommended");
   const [mealPlanOnly, setMealPlanOnly] = useState(false);
   const [dealsOnly, setDealsOnly] = useState(false);
+  const [openNowOnly, setOpenNowOnly] = useState(false);
+
+  const openNow = useMemo(() => new Set(openNowIds), [openNowIds]);
 
   const dealsByEatery = useMemo(() => {
     const map = new Map<string, Deal[]>();
@@ -47,6 +53,7 @@ export function EateryBrowser({
     const matches = eateries.filter((e) => {
       if (mealPlanOnly && !e.acceptsMealPlan) return false;
       if (dealsOnly && !dealsByEatery.has(e.id)) return false;
+      if (openNowOnly && !openNow.has(e.id)) return false;
       if (!q) return true;
       return (
         e.name.toLowerCase().includes(q) ||
@@ -78,7 +85,16 @@ export function EateryBrowser({
         break;
     }
     return sorted;
-  }, [eateries, query, sort, mealPlanOnly, dealsOnly, dealsByEatery]);
+  }, [
+    eateries,
+    query,
+    sort,
+    mealPlanOnly,
+    dealsOnly,
+    openNowOnly,
+    openNow,
+    dealsByEatery,
+  ]);
 
   const quietest = [...eateries].sort(
     (a, b) =>
@@ -119,6 +135,15 @@ export function EateryBrowser({
         <label className="flex items-center gap-2">
           <input
             type="checkbox"
+            checked={openNowOnly}
+            onChange={(e) => setOpenNowOnly(e.target.checked)}
+            className="accent-accent"
+          />
+          Open now
+        </label>
+        <label className="flex items-center gap-2">
+          <input
+            type="checkbox"
             checked={mealPlanOnly}
             onChange={(e) => setMealPlanOnly(e.target.checked)}
             className="accent-accent"
@@ -151,6 +176,7 @@ export function EateryBrowser({
               eatery={eatery}
               deals={dealsByEatery.get(eatery.id) ?? []}
               today={today}
+              openNow={openNow.has(eatery.id)}
             />
           ))}
         </div>
