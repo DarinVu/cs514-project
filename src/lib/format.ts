@@ -83,6 +83,72 @@ export function formatHoursRange(entry: OpenHours | undefined): string {
   return `${formatTime(entry.open)} – ${formatTime(entry.close)}`;
 }
 
+/**
+ * Every eatery is on the SDSU campus, so "open now" is judged on San Diego
+ * time, whatever timezone the server happens to run in (Vercel runs in UTC).
+ */
+export const CAMPUS_TIME_ZONE = "America/Los_Angeles";
+
+/** "14:30" -> 870 */
+function minutesSinceMidnight(hhmm: string): number {
+  const [h, m] = hhmm.split(":").map(Number);
+  return h * 60 + m;
+}
+
+/** The weekday and minute of the day on the campus clock at `now`. */
+export function campusClock(
+  now: Date,
+  timeZone = CAMPUS_TIME_ZONE,
+): { day: Weekday; minutes: number } {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone,
+    weekday: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  }).formatToParts(now);
+  const part = (type: Intl.DateTimeFormatPartTypes) =>
+    parts.find((p) => p.type === type)?.value ?? "";
+
+  // en-US short weekdays ("Mon", "Tue", ...) match our own Weekday strings.
+  const day = part("weekday") as Weekday;
+  const hour = Number(part("hour")) % 24;
+  return { day, minutes: hour * 60 + Number(part("minute")) };
+}
+
+/**
+ * Whether a place is open at `now`, on campus time.
+ *
+ * Hours that close at or before they open (e.g. 18:00 to 02:00, or a close of
+ * 00:00) run past midnight, so yesterday's late hours are checked too.
+ */
+export function isOpenAt(
+  hours: OpenHours[],
+  now: Date,
+  timeZone = CAMPUS_TIME_ZONE,
+): boolean {
+  const { day, minutes } = campusClock(now, timeZone);
+
+  const today = hoursForDay(hours, day);
+  if (today && !today.closed) {
+    const open = minutesSinceMidnight(today.open);
+    const close = minutesSinceMidnight(today.close);
+    if (close > open ? minutes >= open && minutes < close : minutes >= open) {
+      return true;
+    }
+  }
+
+  const yesterday = WEEKDAY_ORDER[(WEEKDAY_ORDER.indexOf(day) + 6) % 7];
+  const lateNight = hoursForDay(hours, yesterday);
+  if (lateNight && !lateNight.closed) {
+    const open = minutesSinceMidnight(lateNight.open);
+    const close = minutesSinceMidnight(lateNight.close);
+    if (close <= open && minutes < close) return true;
+  }
+
+  return false;
+}
+
 /** Rough "3h ago" style stamp. Good enough for a feed. */
 export function timeAgo(iso: string, now = new Date()): string {
   const diffMs = now.getTime() - new Date(iso).getTime();

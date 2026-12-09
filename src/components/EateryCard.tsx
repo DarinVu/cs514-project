@@ -1,19 +1,27 @@
 import Link from "next/link";
 import { BusynessBadge } from "./BusynessBadge";
 import { StarRating } from "./StarRating";
-import { formatHoursRange, hoursForDay, priceLabel } from "@/lib/format";
+import {
+  BUSYNESS_CLASS,
+  formatHoursRange,
+  hoursForDay,
+  priceLabel,
+} from "@/lib/format";
 import type { Deal, Eatery, Weekday } from "@/lib/types";
 
 export function EateryCard({
   eatery,
   deals = [],
   today,
+  openNow,
 }: {
   eatery: Eatery;
   /** Deals for this eatery; the count is shown as a nudge. */
   deals?: Deal[];
   /** Passed down from the page so this component never reads the clock. */
   today: Weekday;
+  /** Open right now? Same reason as `today`. Omit to hide the pill. */
+  openNow?: boolean;
 }) {
   const todayHours = formatHoursRange(hoursForDay(eatery.hours, today));
 
@@ -53,6 +61,17 @@ export function EateryCard({
         <span className="text-muted">
           Today: <span className="text-foreground">{todayHours}</span>
         </span>
+        {openNow === undefined ? null : openNow ? (
+          <span
+            className={`rounded-full px-2 py-0.5 font-medium ${BUSYNESS_CLASS.quiet}`}
+          >
+            Open now
+          </span>
+        ) : (
+          <span className="rounded-full bg-surface-muted px-2 py-0.5 text-muted">
+            Closed now
+          </span>
+        )}
         {eatery.acceptsMealPlan ? (
           <span className="rounded-full bg-surface-muted px-2 py-0.5 text-muted">
             Meal plan
