@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { EateryCard } from "./EateryCard";
 import type { Deal, Eatery, Weekday } from "@/lib/types";
 import { BUSYNESS_LEVELS } from "@/lib/format";
+import { DIETS, countDietDishes, type Diet } from "@/lib/diet";
 
 type SortKey = "recommended" | "rating" | "wait" | "price";
 
@@ -36,6 +37,7 @@ export function EateryBrowser({
   const [mealPlanOnly, setMealPlanOnly] = useState(false);
   const [dealsOnly, setDealsOnly] = useState(false);
   const [openNowOnly, setOpenNowOnly] = useState(false);
+  const [diet, setDiet] = useState<Diet | "any">("any");
 
   const openNow = useMemo(() => new Set(openNowIds), [openNowIds]);
 
@@ -54,6 +56,7 @@ export function EateryBrowser({
       if (mealPlanOnly && !e.acceptsMealPlan) return false;
       if (dealsOnly && !dealsByEatery.has(e.id)) return false;
       if (openNowOnly && !openNow.has(e.id)) return false;
+      if (diet !== "any" && countDietDishes(e, diet) === 0) return false;
       if (!q) return true;
       return (
         e.name.toLowerCase().includes(q) ||
@@ -93,6 +96,7 @@ export function EateryBrowser({
     dealsOnly,
     openNowOnly,
     openNow,
+    diet,
     dealsByEatery,
   ]);
 
@@ -125,6 +129,22 @@ export function EateryBrowser({
             {SORTS.map((s) => (
               <option key={s.key} value={s.key}>
                 {s.label}
+              </option>
+            ))}
+          </select>
+        </label>
+
+        <label className="text-sm">
+          <span className="sr-only">Diet</span>
+          <select
+            value={diet}
+            onChange={(e) => setDiet(e.target.value as Diet | "any")}
+            className="rounded-lg border border-border bg-surface px-3 py-2 text-sm"
+          >
+            <option value="any">Any diet</option>
+            {DIETS.map((d) => (
+              <option key={d.key} value={d.key}>
+                {d.label}
               </option>
             ))}
           </select>
@@ -177,6 +197,11 @@ export function EateryBrowser({
               deals={dealsByEatery.get(eatery.id) ?? []}
               today={today}
               openNow={openNow.has(eatery.id)}
+              dietDishes={
+                diet === "any"
+                  ? undefined
+                  : { diet, count: countDietDishes(eatery, diet) }
+              }
             />
           ))}
         </div>
