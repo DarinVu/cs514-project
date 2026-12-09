@@ -7,6 +7,7 @@ import {
   hoursForDay,
   priceLabel,
 } from "@/lib/format";
+import type { Diet } from "@/lib/diet";
 import type { Deal, Eatery, Weekday } from "@/lib/types";
 
 export function EateryCard({
@@ -14,6 +15,7 @@ export function EateryCard({
   deals = [],
   today,
   openNow,
+  dietDishes,
 }: {
   eatery: Eatery;
   /** Deals for this eatery; the count is shown as a nudge. */
@@ -22,6 +24,8 @@ export function EateryCard({
   today: Weekday;
   /** Open right now? Same reason as `today`. Omit to hide the pill. */
   openNow?: boolean;
+  /** Dishes that fit the chosen diet filter. Omit when no diet is picked. */
+  dietDishes?: { diet: Diet; count: number };
 }) {
   const todayHours = formatHoursRange(hoursForDay(eatery.hours, today));
 
@@ -72,6 +76,12 @@ export function EateryCard({
             Closed now
           </span>
         )}
+        {dietDishes ? (
+          <span className="rounded-full bg-surface-muted px-2 py-0.5 text-foreground">
+            {dietDishes.count} {dietDishes.diet}{" "}
+            {dietDishes.count === 1 ? "dish" : "dishes"}
+          </span>
+        ) : null}
         {eatery.acceptsMealPlan ? (
           <span className="rounded-full bg-surface-muted px-2 py-0.5 text-muted">
             Meal plan
