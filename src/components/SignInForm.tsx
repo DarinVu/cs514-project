@@ -1,34 +1,15 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useActionState, useState } from "react";
+import { signInAction, signUpAction } from "@/app/actions";
 
 /**
- * Sign-in / sign-up form. Purely presentational — there is no auth provider
- * wired up yet. Whoever adds auth should replace the submit handler and keep
- * the field names (`redId`, `email`, `password`).
+ * Sign-in / create-account form. Each mode posts to its own Server Action,
+ * which sets the login cookie and sends the user home on success.
  */
 export function SignInForm() {
   const [mode, setMode] = useState<"signin" | "signup">("signin");
-  const [submitted, setSubmitted] = useState(false);
-
-  if (submitted) {
-    return (
-      <div className="rounded-xl border border-border bg-surface p-6 text-center">
-        <p className="font-medium">No auth provider yet</p>
-        <p className="mt-1 text-sm text-muted">
-          The form works; nothing is checking your credentials. Browse as a
-          guest in the meantime.
-        </p>
-        <Link
-          href="/"
-          className="mt-4 inline-block rounded-lg bg-accent px-4 py-2 text-sm font-medium text-accent-contrast hover:opacity-90"
-        >
-          Keep browsing
-        </Link>
-      </div>
-    );
-  }
 
   return (
     <div className="rounded-xl border border-border bg-surface p-6">
@@ -50,44 +31,8 @@ export function SignInForm() {
         ))}
       </div>
 
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          // TODO(auth): hand off to the real auth provider.
-          setSubmitted(true);
-        }}
-        className="space-y-4"
-      >
-        {mode === "signup" ? (
-          <Field label="Full name" name="name" type="text" placeholder="Monty Montezuma" />
-        ) : null}
-
-        <Field
-          label="SDSU email"
-          name="email"
-          type="email"
-          placeholder="you@sdsu.edu"
-        />
-
-        {mode === "signup" ? (
-          <Field
-            label="RedID"
-            name="redId"
-            type="text"
-            placeholder="820xxxxxx"
-            hint="Used to verify you're a student. Never shown publicly."
-          />
-        ) : null}
-
-        <Field label="Password" name="password" type="password" placeholder="••••••••" />
-
-        <button
-          type="submit"
-          className="w-full rounded-lg bg-accent px-4 py-2.5 text-sm font-medium text-accent-contrast hover:opacity-90"
-        >
-          {mode === "signin" ? "Sign in" : "Create account"}
-        </button>
-      </form>
+      {/* Keyed so switching modes starts with a clean form and no old error. */}
+      {mode === "signin" ? <SignIn key="signin" /> : <SignUp key="signup" />}
 
       <p className="mt-4 text-center text-xs text-muted">
         Or{" "}
@@ -100,27 +45,120 @@ export function SignInForm() {
   );
 }
 
+function SignIn() {
+  const [state, action, pending] = useActionState(signInAction, null);
+  return (
+    <form action={action} className="space-y-4">
+      <Field
+        label="SDSU email"
+        name="email"
+        type="email"
+        autoComplete="email"
+        placeholder="you@sdsu.edu"
+      />
+      <Field
+        label="Password"
+        name="password"
+        type="password"
+        autoComplete="current-password"
+        placeholder="••••••••"
+      />
+      <FormError state={state} />
+      <Submit pending={pending}>Sign in</Submit>
+    </form>
+  );
+}
+
+function SignUp() {
+  const [state, action, pending] = useActionState(signUpAction, null);
+  return (
+    <form action={action} className="space-y-4">
+      <Field
+        label="Full name"
+        name="name"
+        type="text"
+        autoComplete="name"
+        placeholder="Monty Montezuma"
+      />
+      <Field
+        label="Username"
+        name="username"
+        type="text"
+        autoComplete="username"
+        placeholder="monty"
+      />
+      <Field
+        label="SDSU email"
+        name="email"
+        type="email"
+        autoComplete="email"
+        placeholder="you@sdsu.edu"
+      />
+      <Field
+        label="RedID"
+        name="redId"
+        type="text"
+        inputMode="numeric"
+        placeholder="820xxxxxx"
+        hint="Used to verify you're a student. Never shown publicly."
+      />
+      <Field
+        label="Password"
+        name="password"
+        type="password"
+        autoComplete="new-password"
+        placeholder="At least 8 characters"
+        minLength={8}
+      />
+      <FormError state={state} />
+      <Submit pending={pending}>Create account</Submit>
+    </form>
+  );
+}
+
+function FormError({ state }: { state: { ok: boolean; error?: string } | null }) {
+  if (!state || state.ok || !state.error) return null;
+  return (
+    <p role="alert" className="text-sm text-red-600 dark:text-red-400">
+      {state.error}
+    </p>
+  );
+}
+
+function Submit({
+  pending,
+  children,
+}: {
+  pending: boolean;
+  children: React.ReactNode;
+}) {
+  return (
+    <button
+      type="submit"
+      disabled={pending}
+      className="w-full rounded-lg bg-accent px-4 py-2.5 text-sm font-medium text-accent-contrast hover:opacity-90 disabled:opacity-60"
+    >
+      {pending ? "One moment…" : children}
+    </button>
+  );
+}
+
 function Field({
   label,
-  name,
-  type,
-  placeholder,
   hint,
+  ...input
 }: {
   label: string;
   name: string;
   type: string;
-  placeholder?: string;
   hint?: string;
-}) {
+} & React.InputHTMLAttributes<HTMLInputElement>) {
   return (
     <label className="block">
       <span className="mb-1 block text-xs font-medium text-muted">{label}</span>
       <input
         required
-        name={name}
-        type={type}
-        placeholder={placeholder}
+        {...input}
         className="w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm placeholder:text-muted"
       />
       {hint ? <span className="mt-1 block text-[10px] text-muted">{hint}</span> : null}

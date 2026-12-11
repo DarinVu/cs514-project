@@ -1,9 +1,13 @@
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 import { SignInForm } from "@/components/SignInForm";
+import { getSession } from "@/lib/session";
 
 export const metadata: Metadata = { title: "Sign in · SDSU Food" };
 
-export default function LoginPage() {
+export default async function LoginPage() {
+  if (await getSession()) redirect("/");
+
   return (
     <div className="mx-auto max-w-sm py-8">
       <div className="mb-6 text-center">

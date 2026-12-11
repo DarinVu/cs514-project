@@ -10,6 +10,7 @@
  */
 
 import { cache } from "react";
+import { utcHourToCampusHour } from "./format";
 import {
   CURRENT_USER_ID,
   deals,
@@ -25,6 +26,7 @@ import {
   type HourRow,
   type LatestReportRow,
   type OverviewRow,
+  type SignInRow,
   type StatusRow,
 } from "./supabase";
 import type {
@@ -44,6 +46,18 @@ import type {
 /* ---------------------------------------------------------------- mapping */
 
 const DAY_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * The database buckets reports by UTC hour (a report sent at 4:50 PM Pacific
+ * lands in hour 0), so hours are shifted to Pacific here. If the SQL
+ * functions are changed to use `AT TIME ZONE 'America/Los_Angeles'`, set this
+ * to false or the hours will be shifted twice.
+ */
+const DB_HOURS_ARE_UTC = true;
+
+function campusHour(dbHour: number): number {
+  return DB_HOURS_ARE_UTC ? utcHourToCampusHour(dbHour) : dbHour;
+}
 const WEEKDAYS: Weekday[] = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
 /** "Oggi's Pizza Express" -> "oggis-pizza-express" */
@@ -298,7 +312,7 @@ export async function getHourlyTraffic(
     request_eatery: name,
   });
   if (rows.length === 0) return [];
-  const byHour = new Map(rows.map((r) => [r.hour, r.percent]));
+  const byHour = new Map(rows.map((r) => [campusHour(r.hour), r.percent]));
   const first = Math.min(...byHour.keys());
   const last = Math.max(...byHour.keys());
   const points: TrafficPoint[] = [];
@@ -308,7 +322,13 @@ export async function getHourlyTraffic(
   return points;
 }
 
-/** Day numbers are ISO weekdays: 1 = Monday ... 7 = Sunday (0 also = Sunday). */
+/**
+ * Day numbers are ISO weekdays: 1 = Monday ... 7 = Sunday (0 also = Sunday).
+ *
+ * Like the hours, these are UTC days, so evening reports (after 4 PM Pacific
+ * in winter) count toward the next day. That cannot be undone from the
+ * per-day totals; it needs fixing in the `busyness_by_day` SQL.
+ */
 export async function getWeeklyTraffic(
   eateryId: string,
 ): Promise<DailyTraffic[]> {
@@ -347,11 +367,17 @@ export async function getOverview(eateryId: string): Promise<Overview> {
     busiestHour:
       row.busiest_hour === null
         ? null
-        : { hour: row.busiest_hour, percent: row.highest_percent ?? 0 },
+        : {
+            hour: campusHour(row.busiest_hour),
+            percent: row.highest_percent ?? 0,
+          },
     bestHour:
       row.best_hour === null
         ? null
-        : { hour: row.best_hour, percent: row.lowest_percent ?? 0 },
+        : {
+            hour: campusHour(row.best_hour),
+            percent: row.lowest_percent ?? 0,
+          },
     liveWaitMinutes: row.live_wait,
     reviewCount: row.review_count,
   };
@@ -376,26 +402,13 @@ export async function getRecommendedEateries(limit = 3): Promise<Eatery[]> {
 
 /* ------------------------------------------------------------------ writes */
 
-/**
- * Until real login exists, every write is made as the RedID in
- * `TEST_USER_REDID` (.env.local).
- */
-function testUserRedId(): number {
-  const redId = Number(process.env.TEST_USER_REDID);
-  if (!process.env.TEST_USER_REDID || !Number.isInteger(redId)) {
-    throw new Error(
-      "TEST_USER_REDID is not set in .env.local, so there is no user to submit as.",
-    );
-  }
-  return redId;
-}
-
 async function expectOk(fn: string, args: Record<string, unknown>) {
   const [row] = await rpc<StatusRow[]>(fn, args);
   if (!row?.status) throw new Error(`The database rejected ${fn}.`);
 }
 
 export async function submitWaitReport(input: {
+  redId: number;
   eateryId: string;
   waitMinutes: number;
   busyness: BusynessLevel;
@@ -403,7 +416,7 @@ export async function submitWaitReport(input: {
   const name = await eateryNameFor(input.eateryId);
   if (!name) throw new Error(`Unknown eatery: ${input.eateryId}`);
   await expectOk("submit_report", {
-    p_user_redid: testUserRedId(),
+    p_user_redid: input.redId,
     p_eatery_name: name,
     p_busyness: BUSYNESS_TO_INT[input.busyness],
     p_wait_time: Math.round(input.waitMinutes),
@@ -411,6 +424,7 @@ export async function submitWaitReport(input: {
 }
 
 export async function submitComment(input: {
+  redId: number;
   eateryId: string;
   body: string;
   rating: number;
@@ -418,9 +432,49 @@ export async function submitComment(input: {
   const name = await eateryNameFor(input.eateryId);
   if (!name) throw new Error(`Unknown eatery: ${input.eateryId}`);
   await expectOk("submit_comment", {
-    p_user_redid: testUserRedId(),
+    p_user_redid: input.redId,
     p_eatery_name: name,
     p_text: input.body.slice(0, 512),
     p_rating: Math.round(input.rating),
   });
+}
+
+/* -------------------------------------------------------------------- auth */
+
+/** Returns false when the RedID, username or email is already taken. */
+export async function signUp(input: {
+  redId: number;
+  name: string;
+  username: string;
+  email: string;
+  passwordHash: string;
+}): Promise<boolean> {
+  try {
+    const [row] = await rpc<StatusRow[]>("sign_up", {
+      p_redid: input.redId,
+      p_name: input.name,
+      p_username: input.username,
+      p_email: input.email,
+      p_password_hash: input.passwordHash,
+    });
+    return Boolean(row?.status);
+  } catch (err) {
+    // sign_up is a plain INSERT, so a taken RedID/username/email surfaces as
+    // Postgres unique_violation (23505) rather than status = false.
+    if (err instanceof Error && err.message.includes("23505")) return false;
+    throw err;
+  }
+}
+
+/** The matching user, or null when the email or password is wrong. */
+export async function signIn(input: {
+  email: string;
+  passwordHash: string;
+}): Promise<{ redId: number; name: string } | null> {
+  const [row] = await rpc<SignInRow[]>("sign_in", {
+    p_email: input.email,
+    p_password_hash: input.passwordHash,
+  });
+  if (!row?.status || row.redid === null || row.name === null) return null;
+  return { redId: row.redid, name: row.name };
 }

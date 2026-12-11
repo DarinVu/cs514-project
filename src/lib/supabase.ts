@@ -80,3 +80,9 @@ export type HourRow = { hour: number; percent: number };
 export type CommentRow = { text: string; rating: number; days_ago: number };
 
 export type StatusRow = { status: boolean };
+
+export type SignInRow = {
+  status: boolean;
+  redid: number | null;
+  name: string | null;
+};

@@ -7,12 +7,30 @@ import { submitCommentAction } from "@/app/actions";
  * Review composer. Saves through the `submitCommentAction` Server Action,
  * which also refreshes the eatery page so the new review shows up.
  */
-export function CommentForm({ eateryId }: { eateryId: string }) {
+export function CommentForm({
+  eateryId,
+  signedIn,
+}: {
+  eateryId: string;
+  /** Reviews are saved under the signed-in user. */
+  signedIn: boolean;
+}) {
   const [body, setBody] = useState("");
   const [rating, setRating] = useState(5);
   const [submitted, setSubmitted] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
+
+  if (!signedIn) {
+    return (
+      <p className="text-sm text-muted">
+        <a href="/login" className="font-medium text-accent hover:underline">
+          Sign in
+        </a>{" "}
+        to post a review.
+      </p>
+    );
+  }
 
   if (submitted) {
     return (

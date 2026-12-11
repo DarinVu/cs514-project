@@ -3,16 +3,18 @@ import { PageHeader } from "@/components/PageHeader";
 import { ReportForm } from "@/components/ReportForm";
 import { getEateries, getRecentReports, getUsers } from "@/lib/data";
 import { BUSYNESS_LABEL, requestTimeNow, timeAgo } from "@/lib/format";
+import { getSession } from "@/lib/session";
 
 export default async function ReportPage({
   searchParams,
 }: PageProps<"/report">) {
   const { eatery } = await searchParams;
   const now = await requestTimeNow();
-  const [eateries, recent, users] = await Promise.all([
+  const [eateries, recent, users, session] = await Promise.all([
     getEateries(),
     getRecentReports(6),
     getUsers(),
+    getSession(),
   ]);
 
   return (
@@ -25,6 +27,7 @@ export default async function ReportPage({
       <div className="grid gap-5 lg:grid-cols-[1fr_18rem]">
         <ReportForm
           eateries={eateries}
+          signedIn={session !== null}
           initialEateryId={typeof eatery === "string" ? eatery : undefined}
         />
 

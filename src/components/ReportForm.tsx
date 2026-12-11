@@ -12,8 +12,11 @@ import type { BusynessLevel, Eatery } from "@/lib/types";
 export function ReportForm({
   eateries,
   initialEateryId,
+  signedIn,
 }: {
   eateries: Eatery[];
+  /** Reports are saved under the signed-in user, so guests are sent to sign in. */
+  signedIn: boolean;
   /** Pre-selected when arriving from an eatery page. */
   initialEateryId?: string;
 }) {
@@ -131,13 +134,22 @@ export function ReportForm({
         </p>
       ) : null}
 
+      {signedIn ? (
       <button
-        type="submit"
-        disabled={pending}
-        className="w-full rounded-lg bg-accent px-4 py-2.5 text-sm font-medium text-accent-contrast hover:opacity-90 disabled:opacity-60"
-      >
-        {pending ? "Submitting…" : "Submit report"}
-      </button>
+          type="submit"
+          disabled={pending}
+          className="w-full rounded-lg bg-accent px-4 py-2.5 text-sm font-medium text-accent-contrast hover:opacity-90 disabled:opacity-60"
+        >
+          {pending ? "Submitting…" : "Submit report"}
+        </button>
+      ) : (
+        <a
+          href="/login"
+          className="block w-full rounded-lg bg-accent px-4 py-2.5 text-center text-sm font-medium text-accent-contrast hover:opacity-90"
+        >
+          Sign in to submit a report
+        </a>
+      )}
     </form>
   );
 }
