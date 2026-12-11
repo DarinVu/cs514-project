@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { signOutAction } from "@/app/actions";
 
 const LINKS = [
   { href: "/", label: "Discover" },
@@ -12,7 +13,8 @@ const LINKS = [
   { href: "/about", label: "About" },
 ] as const;
 
-export function NavBar() {
+/** `user` comes from the session cookie, read by the root layout. */
+export function NavBar({ user }: { user: { name: string } | null }) {
   const pathname = usePathname();
 
   return (
@@ -51,14 +53,30 @@ export function NavBar() {
               </li>
             );
           })}
-          <li>
-            <Link
-              href="/login"
-              className="ml-1 whitespace-nowrap rounded-lg bg-accent px-3 py-1.5 text-sm font-medium text-accent-contrast transition-opacity hover:opacity-90"
-            >
-              Sign in
-            </Link>
-          </li>
+          {user ? (
+            <li className="ml-1 flex items-center gap-2">
+              <span className="hidden text-sm text-muted md:inline">
+                {user.name}
+              </span>
+              <form action={signOutAction}>
+                <button
+                  type="submit"
+                  className="whitespace-nowrap rounded-lg border border-border px-3 py-1.5 text-sm text-muted transition-colors hover:text-foreground"
+                >
+                  Sign out
+                </button>
+              </form>
+            </li>
+          ) : (
+            <li>
+              <Link
+                href="/login"
+                className="ml-1 whitespace-nowrap rounded-lg bg-accent px-3 py-1.5 text-sm font-medium text-accent-contrast transition-opacity hover:opacity-90"
+              >
+                Sign in
+              </Link>
+            </li>
+          )}
         </ul>
       </nav>
     </header>

@@ -113,6 +113,8 @@ export type WaitReport = {
   id: string;
   eateryId: string;
   userId: string;
+  /** Display name, when the backend gives one instead of a user id. */
+  userName?: string;
   waitMinutes: number;
   busyness: BusynessLevel;
   reportedAt: string;

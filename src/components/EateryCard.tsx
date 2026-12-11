@@ -2,11 +2,13 @@ import Link from "next/link";
 import { BusynessBadge } from "./BusynessBadge";
 import { StarRating } from "./StarRating";
 import {
+  BUSYNESS_CLASS,
   DIETARY_LABEL,
   formatHoursRange,
   hoursForDay,
   priceLabel,
 } from "@/lib/format";
+import type { Diet } from "@/lib/diet";
 import type { Deal, Eatery, Weekday } from "@/lib/types";
 
 export function EateryCard({
@@ -14,6 +16,7 @@ export function EateryCard({
   deals = [],
   today,
   isOpen,
+  dietDishes,
 }: {
   eatery: Eatery;
   /** Deals for this eatery; the count is shown as a nudge. */
@@ -22,6 +25,8 @@ export function EateryCard({
   today: Weekday;
   /** Whether the eatery is currently open, computed at request/render time. */
   isOpen?: boolean;
+  /** Dishes that fit the chosen diet filter. Omit when no diet is picked. */
+  dietDishes?: { diet: Diet; count: number };
 }) {
   const todayHours = formatHoursRange(hoursForDay(eatery.hours, today));
 
@@ -61,15 +66,21 @@ export function EateryCard({
         <span className="text-muted">
           Today: <span className="text-foreground">{todayHours}</span>
         </span>
-        {isOpen !== undefined ? (
+        {isOpen === undefined ? null : isOpen ? (
           <span
-            className={`rounded-full px-2 py-0.5 font-medium ${
-              isOpen
-                ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
-                : "bg-surface-muted text-muted"
-            }`}
+            className={`rounded-full px-2 py-0.5 font-medium ${BUSYNESS_CLASS.quiet}`}
           >
-            {isOpen ? "Open now" : "Closed"}
+            Open now
+          </span>
+        ) : (
+          <span className="rounded-full bg-surface-muted px-2 py-0.5 text-muted">
+            Closed now
+          </span>
+        )}
+        {dietDishes && dietDishes.count > 0 ? (
+          <span className="rounded-full bg-surface-muted px-2 py-0.5 text-foreground">
+            {dietDishes.count} {dietDishes.diet}{" "}
+            {dietDishes.count === 1 ? "dish" : "dishes"}
           </span>
         ) : null}
         {eatery.acceptsMealPlan ? (

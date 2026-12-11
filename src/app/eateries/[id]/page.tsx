@@ -24,17 +24,19 @@ import {
   priceLabel,
   requestTimeNow,
 } from "@/lib/format";
+import { getSession } from "@/lib/session";
 
 export default async function EateryPage({ params }: PageProps<"/eateries/[id]">) {
   const { id } = await params;
   const eatery = await getEatery(id);
   if (!eatery) notFound();
 
-  const [deals, comments, traffic, users] = await Promise.all([
+  const [deals, comments, traffic, users, session] = await Promise.all([
     getDealsForEatery(id),
     getCommentsForEatery(id),
     getHourlyTraffic(id),
     getUsers(),
+    getSession(),
   ]);
   // Reading the clock makes this page request-time rendered, which is what
   // we want: busyness and "open today" are live.
@@ -158,7 +160,7 @@ export default async function EateryPage({ params }: PageProps<"/eateries/[id]">
             <CardTitle>Reviews ({comments.length})</CardTitle>
             <CommentList comments={comments} users={users} now={now} />
             <div className="mt-5 border-t border-border pt-5">
-              <CommentForm eateryId={eatery.id} />
+              <CommentForm eateryId={eatery.id} signedIn={session !== null} />
             </div>
           </Card>
         </div>

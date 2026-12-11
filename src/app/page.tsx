@@ -3,12 +3,12 @@ import { Card, CardTitle } from "@/components/Card";
 import { EateryBrowser } from "@/components/EateryBrowser";
 import { PageHeader } from "@/components/PageHeader";
 import { getDeals, getEateries } from "@/lib/data";
-import { campusClockParts, requestTimeNow } from "@/lib/format";
+import { campusClock, requestTimeNow } from "@/lib/format";
 
 export default async function HomePage() {
   const [eateries, deals] = await Promise.all([getEateries(), getDeals()]);
   const now = await requestTimeNow();
-  const today = campusClockParts(now).day;
+  const today = campusClock(now).day;
 
   // A deal with no days listed runs every day.
   const todaysDeals = deals.filter(

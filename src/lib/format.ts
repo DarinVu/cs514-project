@@ -82,14 +82,11 @@ export const WEEKDAY_ORDER: Weekday[] = [
 ];
 
 /**
- * Today's weekday, in the app's own three-letter form.
- *
- * Note: this runs on the server, so it is the *server's* timezone. Fine for a
- * prototype; revisit if we care about a student's actual local day.
+ * Today's weekday on the campus clock (Pacific time), in the app's own
+ * three-letter form, whatever timezone the server runs in.
  */
 export function todayWeekday(now = new Date()): Weekday {
-  // getDay(): 0 = Sunday
-  return WEEKDAY_ORDER[(now.getDay() + 6) % 7];
+  return campusClock(now).day;
 }
 
 export function hoursForDay(
@@ -124,31 +121,94 @@ export function campusClockParts(now = new Date()): {
   return { day, minutes: hour * 60 + minute };
 }
 
-function parseTimeMinutes(hhmm: string): number {
-  const [h, m] = hhmm.split(":").map(Number);
-  return h * 60 + m;
-}
-
 export function isEateryOpenNow(
   hours: OpenHours[],
   now = new Date(),
 ): boolean {
-  const { day, minutes } = campusClockParts(now);
-  const entry = hoursForDay(hours, day);
-  if (!entry || entry.closed) return false;
-
-  const openMinutes = parseTimeMinutes(entry.open);
-  const closeMinutes = parseTimeMinutes(entry.close);
-  if (closeMinutes <= openMinutes) {
-    return minutes >= openMinutes || minutes < closeMinutes;
-  }
-  return minutes >= openMinutes && minutes < closeMinutes;
+  return isOpenAt(hours, now);
 }
 
 /** "9 AM – 8 PM" or "Closed" */
 export function formatHoursRange(entry: OpenHours | undefined): string {
   if (!entry || entry.closed) return "Closed";
   return `${formatTime(entry.open)} – ${formatTime(entry.close)}`;
+}
+
+/** "14:30" -> 870 */
+function minutesSinceMidnight(hhmm: string): number {
+  const [h, m] = hhmm.split(":").map(Number);
+  return h * 60 + m;
+}
+
+/** The weekday and minute of the day on the campus clock at `now`. */
+export function campusClock(
+  now: Date,
+  timeZone = CAMPUS_TIME_ZONE,
+): { day: Weekday; minutes: number } {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone,
+    weekday: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  }).formatToParts(now);
+  const part = (type: Intl.DateTimeFormatPartTypes) =>
+    parts.find((p) => p.type === type)?.value ?? "";
+
+  // en-US short weekdays ("Mon", "Tue", ...) match our own Weekday strings.
+  const day = part("weekday") as Weekday;
+  const hour = Number(part("hour")) % 24;
+  return { day, minutes: hour * 60 + Number(part("minute")) };
+}
+
+/**
+ * Whether a place is open at `now`, on campus time.
+ *
+ * Hours that close at or before they open (e.g. 18:00 to 02:00, or a close of
+ * 00:00) run past midnight, so yesterday's late hours are checked too.
+ */
+export function isOpenAt(
+  hours: OpenHours[],
+  now: Date,
+  timeZone = CAMPUS_TIME_ZONE,
+): boolean {
+  const { day, minutes } = campusClock(now, timeZone);
+
+  const today = hoursForDay(hours, day);
+  if (today && !today.closed) {
+    const open = minutesSinceMidnight(today.open);
+    const close = minutesSinceMidnight(today.close);
+    if (close > open ? minutes >= open && minutes < close : minutes >= open) {
+      return true;
+    }
+  }
+
+  const yesterday = WEEKDAY_ORDER[(WEEKDAY_ORDER.indexOf(day) + 6) % 7];
+  const lateNight = hoursForDay(hours, yesterday);
+  if (lateNight && !lateNight.closed) {
+    const open = minutesSinceMidnight(lateNight.open);
+    const close = minutesSinceMidnight(lateNight.close);
+    if (close <= open && minutes < close) return true;
+  }
+
+  return false;
+}
+
+/**
+ * Converts an hour of the day in UTC (0-23) to the campus clock.
+ *
+ * Uses the UTC offset in effect at `now`, so an hour recorded on the other
+ * side of a daylight-saving change can be off by one. Good enough for an
+ * averaged busyness chart.
+ */
+export function utcHourToCampusHour(
+  utcHour: number,
+  now = new Date(),
+  timeZone = CAMPUS_TIME_ZONE,
+): number {
+  const campusHour = Math.floor(campusClock(now, timeZone).minutes / 60);
+  const offset = campusHour - now.getUTCHours();
+  return (((utcHour + offset) % 24) + 24) % 24;
 }
 
 /** Rough "3h ago" style stamp. Good enough for a feed. */

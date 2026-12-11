@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { EateryCard } from "./EateryCard";
 import { EateryFiltersBar } from "./EateryFiltersBar";
+import { countDietDishes, type Diet } from "@/lib/diet";
 import {
   DEFAULT_EATERY_FILTERS,
   filterEateries,
@@ -43,10 +44,20 @@ export function EateryBrowser({
     return sortEateries(matches, sort);
   }, [eateries, filters, sort, dealsByEatery, now]);
 
-  const quietest = [...eateries].sort(
-    (a, b) =>
-      BUSYNESS_LEVELS.indexOf(a.busyness) - BUSYNESS_LEVELS.indexOf(b.busyness),
-  )[0];
+  const quietest =
+    eateries.length > 0
+      ? [...eateries].sort(
+          (a, b) =>
+            BUSYNESS_LEVELS.indexOf(a.busyness) -
+            BUSYNESS_LEVELS.indexOf(b.busyness),
+        )[0]
+      : undefined;
+
+  const activeMenuDiet: Diet | undefined = filters.dietary.includes("vegan")
+    ? "vegan"
+    : filters.dietary.includes("vegetarian")
+      ? "vegetarian"
+      : undefined;
 
   return (
     <div>
@@ -55,7 +66,9 @@ export function EateryBrowser({
         onChange={setFilters}
         sort={sort}
         onSortChange={setSort}
-        statusText={`Quietest right now: ${quietest.name}`}
+        statusText={
+          quietest ? `Quietest right now: ${quietest.name}` : undefined
+        }
       />
 
       {visible.length === 0 ? (
@@ -71,6 +84,14 @@ export function EateryBrowser({
               deals={dealsByEatery.get(eatery.id) ?? []}
               today={today}
               isOpen={isEateryOpenNow(eatery.hours, now)}
+              dietDishes={
+                activeMenuDiet
+                  ? {
+                      diet: activeMenuDiet,
+                      count: countDietDishes(eatery, activeMenuDiet),
+                    }
+                  : undefined
+              }
             />
           ))}
         </div>

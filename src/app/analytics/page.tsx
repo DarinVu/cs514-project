@@ -7,6 +7,7 @@ import { StarRating } from "@/components/StarRating";
 import {
   getEateries,
   getHourlyTraffic,
+  getOverview,
   getWeeklyTraffic,
 } from "@/lib/data";
 import { formatHour, priceLabel, requestTimeToday } from "@/lib/format";
@@ -29,20 +30,14 @@ export default async function AnalyticsPage({
 
   const selected =
     eateries.find((e) => e.id === eatery) ?? eateries[0];
-  const [hourly, weekly] = await Promise.all([
+  const [hourly, weekly, overview] = await Promise.all([
     getHourlyTraffic(selected.id),
     getWeeklyTraffic(selected.id),
+    getOverview(selected.id),
   ]);
   const today = await requestTimeToday();
 
-  const busiestHour =
-    hourly.length > 0
-      ? hourly.reduce((a, b) => (b.level > a.level ? b : a))
-      : undefined;
-  const quietestHour =
-    hourly.length > 0
-      ? hourly.reduce((a, b) => (b.level < a.level ? b : a))
-      : undefined;
+  const { busiestHour, bestHour: quietestHour } = overview;
 
   return (
     <>
@@ -79,7 +74,7 @@ export default async function AnalyticsPage({
             {busiestHour ? formatHour(busiestHour.hour) : "—"}
           </p>
           <p className="text-xs text-muted">
-            {busiestHour ? `${busiestHour.level}% capacity` : "No data"}
+            {busiestHour ? `${busiestHour.percent}% capacity` : "No data"}
           </p>
         </Card>
         <Card>
@@ -88,15 +83,15 @@ export default async function AnalyticsPage({
             {quietestHour ? formatHour(quietestHour.hour) : "—"}
           </p>
           <p className="text-xs text-muted">
-            {quietestHour ? `${quietestHour.level}% capacity` : "No data"}
+            {quietestHour ? `${quietestHour.percent}% capacity` : "No data"}
           </p>
         </Card>
         <Card>
           <p className="text-xs text-muted">Reported wait now</p>
           <p className="mt-1 text-2xl font-semibold">
-            {selected.waitMinutes} min
+            {overview.liveWaitMinutes ?? selected.waitMinutes} min
           </p>
-          <p className="text-xs text-muted">{selected.reviewCount} reviews</p>
+          <p className="text-xs text-muted">{overview.reviewCount} reviews</p>
         </Card>
       </div>
 
