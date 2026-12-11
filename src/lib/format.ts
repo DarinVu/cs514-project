@@ -60,14 +60,11 @@ export const WEEKDAY_ORDER: Weekday[] = [
 ];
 
 /**
- * Today's weekday, in the app's own three-letter form.
- *
- * Note: this runs on the server, so it is the *server's* timezone. Fine for a
- * prototype; revisit if we care about a student's actual local day.
+ * Today's weekday on the campus clock (Pacific time), in the app's own
+ * three-letter form, whatever timezone the server runs in.
  */
 export function todayWeekday(now = new Date()): Weekday {
-  // getDay(): 0 = Sunday
-  return WEEKDAY_ORDER[(now.getDay() + 6) % 7];
+  return campusClock(now).day;
 }
 
 export function hoursForDay(
@@ -147,6 +144,23 @@ export function isOpenAt(
   }
 
   return false;
+}
+
+/**
+ * Converts an hour of the day in UTC (0-23) to the campus clock.
+ *
+ * Uses the UTC offset in effect at `now`, so an hour recorded on the other
+ * side of a daylight-saving change can be off by one. Good enough for an
+ * averaged busyness chart.
+ */
+export function utcHourToCampusHour(
+  utcHour: number,
+  now = new Date(),
+  timeZone = CAMPUS_TIME_ZONE,
+): number {
+  const campusHour = Math.floor(campusClock(now, timeZone).minutes / 60);
+  const offset = campusHour - now.getUTCHours();
+  return (((utcHour + offset) % 24) + 24) % 24;
 }
 
 /** Rough "3h ago" style stamp. Good enough for a feed. */
