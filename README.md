@@ -3,9 +3,6 @@
 A food review and recommendation app for on-campus eateries: live wait times,
 deals, ratings, and friend activity. CS 514 team project.
 
-**There is no database yet.** Every screen runs on seed data so the UI can be
-built and deployed today. See [Adding the database](#adding-the-database).
-
 ## Running it
 
 ```bash
