@@ -1,24 +1,23 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useTransition } from "react";
+import { submitCommentAction } from "@/app/actions";
 
 /**
- * Review composer. Does not persist anything yet — it hands the payload to
- * `onSubmitted` so the parent can show it optimistically. Wire this to
- * `submitComment` in `src/lib/data.ts` once the database is in place.
+ * Review composer. Saves through the `submitCommentAction` Server Action,
+ * which also refreshes the eatery page so the new review shows up.
  */
 export function CommentForm({ eateryId }: { eateryId: string }) {
   const [body, setBody] = useState("");
   const [rating, setRating] = useState(5);
   const [submitted, setSubmitted] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [pending, startTransition] = useTransition();
 
   if (submitted) {
     return (
       <div className="rounded-lg border border-border bg-surface-muted p-4 text-sm">
-        <p className="font-medium">Thanks — review captured.</p>
-        <p className="mt-1 text-muted">
-          Nothing is saved yet: there is no database behind this form.
-        </p>
+        <p className="font-medium">Thanks — your review is posted.</p>
         <button
           type="button"
           onClick={() => {
@@ -38,9 +37,12 @@ export function CommentForm({ eateryId }: { eateryId: string }) {
     <form
       onSubmit={(e) => {
         e.preventDefault();
-        // TODO(db): await submitComment({ eateryId, body, rating })
-        void eateryId;
-        setSubmitted(true);
+        setError(null);
+        startTransition(async () => {
+          const result = await submitCommentAction({ eateryId, body, rating });
+          if (result.ok) setSubmitted(true);
+          else setError(result.error);
+        });
       }}
       className="space-y-3"
     >
@@ -75,6 +77,7 @@ export function CommentForm({ eateryId }: { eateryId: string }) {
         <textarea
           required
           rows={3}
+          maxLength={512}
           value={body}
           onChange={(e) => setBody(e.target.value)}
           placeholder="How was the food, the line, the service?"
@@ -82,11 +85,18 @@ export function CommentForm({ eateryId }: { eateryId: string }) {
         />
       </label>
 
+      {error ? (
+        <p role="alert" className="text-sm text-red-600 dark:text-red-400">
+          {error}
+        </p>
+      ) : null}
+
       <button
         type="submit"
-        className="rounded-lg bg-accent px-4 py-2 text-sm font-medium text-accent-contrast hover:opacity-90"
+        disabled={pending}
+        className="rounded-lg bg-accent px-4 py-2 text-sm font-medium text-accent-contrast hover:opacity-90 disabled:opacity-60"
       >
-        Post review
+        {pending ? "Posting…" : "Post review"}
       </button>
     </form>
   );

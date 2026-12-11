@@ -1,14 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useTransition } from "react";
+import { submitWaitReportAction } from "@/app/actions";
 import { BUSYNESS_LABEL, BUSYNESS_LEVELS } from "@/lib/format";
 import type { BusynessLevel, Eatery } from "@/lib/types";
 
 /**
- * Self-reporting screen: how long the line is right now.
- *
- * Nothing persists yet. Replace the `onSubmit` body with a call to
- * `submitWaitReport` from `src/lib/data.ts` when the database exists.
+ * Self-reporting screen: how long the line is right now. Saves through the
+ * `submitWaitReportAction` Server Action.
  */
 export function ReportForm({
   eateries,
@@ -26,6 +25,8 @@ export function ReportForm({
   const [waitMinutes, setWaitMinutes] = useState(5);
   const [busyness, setBusyness] = useState<BusynessLevel>("moderate");
   const [done, setDone] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [pending, startTransition] = useTransition();
 
   const selected = eateries.find((e) => e.id === eateryId);
 
@@ -35,8 +36,8 @@ export function ReportForm({
         <p className="text-lg font-semibold">Report logged 🎉</p>
         <p className="mt-1 text-sm text-muted">
           You said {selected?.name} is “{BUSYNESS_LABEL[busyness].toLowerCase()}”
-          with a {waitMinutes} minute wait. Nothing is saved yet — this form is
-          not connected to a database.
+          with a {waitMinutes} minute wait. Thanks for helping everyone skip the
+          line.
         </p>
         <button
           type="button"
@@ -53,8 +54,16 @@ export function ReportForm({
     <form
       onSubmit={(e) => {
         e.preventDefault();
-        // TODO(db): await submitWaitReport({ eateryId, waitMinutes, busyness })
-        setDone(true);
+        setError(null);
+        startTransition(async () => {
+          const result = await submitWaitReportAction({
+            eateryId,
+            waitMinutes,
+            busyness,
+          });
+          if (result.ok) setDone(true);
+          else setError(result.error);
+        });
       }}
       className="space-y-6 rounded-xl border border-border bg-surface p-6"
     >
@@ -116,11 +125,18 @@ export function ReportForm({
         </span>
       </label>
 
+      {error ? (
+        <p role="alert" className="text-sm text-red-600 dark:text-red-400">
+          {error}
+        </p>
+      ) : null}
+
       <button
         type="submit"
-        className="w-full rounded-lg bg-accent px-4 py-2.5 text-sm font-medium text-accent-contrast hover:opacity-90"
+        disabled={pending}
+        className="w-full rounded-lg bg-accent px-4 py-2.5 text-sm font-medium text-accent-contrast hover:opacity-90 disabled:opacity-60"
       >
-        Submit report
+        {pending ? "Submitting…" : "Submit report"}
       </button>
     </form>
   );

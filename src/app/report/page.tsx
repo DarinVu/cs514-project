@@ -39,7 +39,7 @@ export default async function ReportPage({
                   <p className="font-medium">{place?.name ?? report.eateryId}</p>
                   <p className="text-xs text-muted">
                     {BUSYNESS_LABEL[report.busyness]} · {report.waitMinutes} min ·{" "}
-                    {author?.name ?? "Someone"} · {timeAgo(report.reportedAt, now)}
+                    {report.userName ?? author?.name ?? "Someone"} · {timeAgo(report.reportedAt, now)}
                   </p>
                 </li>
               );
