@@ -3,11 +3,12 @@ import { Card, CardTitle } from "@/components/Card";
 import { EateryBrowser } from "@/components/EateryBrowser";
 import { PageHeader } from "@/components/PageHeader";
 import { getDeals, getEateries } from "@/lib/data";
-import { requestTimeToday } from "@/lib/format";
+import { campusClockParts, requestTimeNow } from "@/lib/format";
 
 export default async function HomePage() {
   const [eateries, deals] = await Promise.all([getEateries(), getDeals()]);
-  const today = await requestTimeToday();
+  const now = await requestTimeNow();
+  const today = campusClockParts(now).day;
 
   // A deal with no days listed runs every day.
   const todaysDeals = deals.filter(
@@ -43,7 +44,12 @@ export default async function HomePage() {
         </Card>
       ) : null}
 
-      <EateryBrowser eateries={eateries} deals={deals} today={today} />
+      <EateryBrowser
+        eateries={eateries}
+        deals={deals}
+        today={today}
+        nowIso={now.toISOString()}
+      />
 
       <p className="mt-8 text-center text-sm text-muted">
         Seen a long line?{" "}

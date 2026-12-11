@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 
 const LINKS = [
   { href: "/", label: "Discover" },
+  { href: "/map", label: "Map" },
   { href: "/report", label: "Report" },
   { href: "/analytics", label: "Analytics" },
   { href: "/friends", label: "Friends" },
@@ -17,7 +18,10 @@ export function NavBar() {
   return (
     <header className="sticky top-0 z-10 border-b border-border bg-surface/90 backdrop-blur">
       <nav className="mx-auto flex w-full max-w-5xl items-center gap-2 px-4 py-3 sm:px-6">
-        <Link href="/" className="mr-auto flex items-center gap-2 font-semibold">
+        <Link
+          href="/"
+          className="mr-auto flex items-center gap-2 whitespace-nowrap font-semibold"
+        >
           <span
             aria-hidden
             className="grid size-8 place-items-center rounded-lg bg-accent text-accent-contrast"
@@ -50,7 +54,7 @@ export function NavBar() {
           <li>
             <Link
               href="/login"
-              className="ml-1 rounded-lg bg-accent px-3 py-1.5 text-sm font-medium text-accent-contrast transition-opacity hover:opacity-90"
+              className="ml-1 whitespace-nowrap rounded-lg bg-accent px-3 py-1.5 text-sm font-medium text-accent-contrast transition-opacity hover:opacity-90"
             >
               Sign in
             </Link>

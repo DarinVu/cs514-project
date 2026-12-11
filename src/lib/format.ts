@@ -2,7 +2,29 @@
 
 import { connection } from "next/server";
 
-import type { BusynessLevel, OpenHours, PriceLevel, Weekday } from "./types";
+import type {
+  BusynessLevel,
+  DietaryOption,
+  OpenHours,
+  PriceLevel,
+  Weekday,
+} from "./types";
+
+export const DIETARY_OPTIONS: { key: DietaryOption; label: string }[] = [
+  { key: "vegetarian", label: "Vegetarian" },
+  { key: "vegan", label: "Vegan" },
+  { key: "halal", label: "Halal" },
+  { key: "kosher", label: "Kosher" },
+];
+
+export const DIETARY_LABEL: Record<DietaryOption, string> = {
+  vegetarian: "Vegetarian",
+  vegan: "Vegan",
+  halal: "Halal",
+  kosher: "Kosher",
+};
+
+export const CAMPUS_TIME_ZONE = "America/Los_Angeles";
 
 export const BUSYNESS_LEVELS: BusynessLevel[] = [
   "quiet",
@@ -75,6 +97,52 @@ export function hoursForDay(
   day: Weekday,
 ): OpenHours | undefined {
   return hours.find((h) => h.day === day);
+}
+
+/**
+ * Current weekday and minutes since midnight in SDSU's local time
+ * (`America/Los_Angeles`), so a UTC deployment stays aligned with campus hours.
+ */
+export function campusClockParts(now = new Date()): {
+  day: Weekday;
+  minutes: number;
+} {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone: CAMPUS_TIME_ZONE,
+    weekday: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  }).formatToParts(now);
+
+  const byType = Object.fromEntries(parts.map((p) => [p.type, p.value]));
+  const day = WEEKDAY_ORDER.includes(byType.weekday as Weekday)
+    ? (byType.weekday as Weekday)
+    : todayWeekday(now);
+  const hour = Number(byType.hour ?? 0) % 24;
+  const minute = Number(byType.minute ?? 0);
+  return { day, minutes: hour * 60 + minute };
+}
+
+function parseTimeMinutes(hhmm: string): number {
+  const [h, m] = hhmm.split(":").map(Number);
+  return h * 60 + m;
+}
+
+export function isEateryOpenNow(
+  hours: OpenHours[],
+  now = new Date(),
+): boolean {
+  const { day, minutes } = campusClockParts(now);
+  const entry = hoursForDay(hours, day);
+  if (!entry || entry.closed) return false;
+
+  const openMinutes = parseTimeMinutes(entry.open);
+  const closeMinutes = parseTimeMinutes(entry.close);
+  if (closeMinutes <= openMinutes) {
+    return minutes >= openMinutes || minutes < closeMinutes;
+  }
+  return minutes >= openMinutes && minutes < closeMinutes;
 }
 
 /** "9 AM – 8 PM" or "Closed" */

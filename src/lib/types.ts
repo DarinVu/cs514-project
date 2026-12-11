@@ -12,6 +12,9 @@ export type BusynessLevel = "quiet" | "moderate" | "busy" | "packed";
 /** 1 = cheap, 3 = pricey. Rendered as $ / $$ / $$$. */
 export type PriceLevel = 1 | 2 | 3;
 
+/** Dietary accommodations offered by an eatery. */
+export type DietaryOption = "vegetarian" | "vegan" | "halal" | "kosher";
+
 export type Weekday =
   | "Mon"
   | "Tue"
@@ -64,10 +67,15 @@ export type Eatery = {
   name: string;
   /** Short building / area label, e.g. "Student Union, Level 2". */
   location: string;
+  /** Campus latitude for the map view. */
+  lat: number;
+  /** Campus longitude for the map view. */
+  lng: number;
   cuisine: string;
   blurb: string;
   priceLevel: PriceLevel;
   acceptsMealPlan: boolean;
+  dietaryOptions: DietaryOption[];
   /** Stand-in for a real photo until we have images. */
   emoji: string;
   hours: OpenHours[];

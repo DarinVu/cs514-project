@@ -1,19 +1,27 @@
 import Link from "next/link";
 import { BusynessBadge } from "./BusynessBadge";
 import { StarRating } from "./StarRating";
-import { formatHoursRange, hoursForDay, priceLabel } from "@/lib/format";
+import {
+  DIETARY_LABEL,
+  formatHoursRange,
+  hoursForDay,
+  priceLabel,
+} from "@/lib/format";
 import type { Deal, Eatery, Weekday } from "@/lib/types";
 
 export function EateryCard({
   eatery,
   deals = [],
   today,
+  isOpen,
 }: {
   eatery: Eatery;
   /** Deals for this eatery; the count is shown as a nudge. */
   deals?: Deal[];
   /** Passed down from the page so this component never reads the clock. */
   today: Weekday;
+  /** Whether the eatery is currently open, computed at request/render time. */
+  isOpen?: boolean;
 }) {
   const todayHours = formatHoursRange(hoursForDay(eatery.hours, today));
 
@@ -53,11 +61,30 @@ export function EateryCard({
         <span className="text-muted">
           Today: <span className="text-foreground">{todayHours}</span>
         </span>
+        {isOpen !== undefined ? (
+          <span
+            className={`rounded-full px-2 py-0.5 font-medium ${
+              isOpen
+                ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
+                : "bg-surface-muted text-muted"
+            }`}
+          >
+            {isOpen ? "Open now" : "Closed"}
+          </span>
+        ) : null}
         {eatery.acceptsMealPlan ? (
           <span className="rounded-full bg-surface-muted px-2 py-0.5 text-muted">
             Meal plan
           </span>
         ) : null}
+        {eatery.dietaryOptions.map((option) => (
+          <span
+            key={option}
+            className="rounded-full bg-surface-muted px-2 py-0.5 text-muted"
+          >
+            {DIETARY_LABEL[option]}
+          </span>
+        ))}
         {deals.length > 0 ? (
           <span className="rounded-full bg-accent-soft px-2 py-0.5 font-medium text-accent">
             {deals.length} {deals.length === 1 ? "deal" : "deals"}
