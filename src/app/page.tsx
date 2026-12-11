@@ -3,18 +3,12 @@ import { Card, CardTitle } from "@/components/Card";
 import { EateryBrowser } from "@/components/EateryBrowser";
 import { PageHeader } from "@/components/PageHeader";
 import { getDeals, getEateries } from "@/lib/data";
-import { isOpenAt, requestTimeNow, todayWeekday } from "@/lib/format";
+import { campusClock, requestTimeNow } from "@/lib/format";
 
 export default async function HomePage() {
   const [eateries, deals] = await Promise.all([getEateries(), getDeals()]);
   const now = await requestTimeNow();
-  const today = todayWeekday(now);
-
-  // Worked out here on the server and passed down, so the browser never reads
-  // its own clock and the "open now" filter can't disagree with the render.
-  const openNowIds = eateries
-    .filter((e) => isOpenAt(e.hours, now))
-    .map((e) => e.id);
+  const today = campusClock(now).day;
 
   // A deal with no days listed runs every day.
   const todaysDeals = deals.filter(
@@ -54,7 +48,7 @@ export default async function HomePage() {
         eateries={eateries}
         deals={deals}
         today={today}
-        openNowIds={openNowIds}
+        nowIso={now.toISOString()}
       />
 
       <p className="mt-8 text-center text-sm text-muted">

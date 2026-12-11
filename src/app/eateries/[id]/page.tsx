@@ -15,12 +15,14 @@ import {
   getUsers,
 } from "@/lib/data";
 import {
+  campusClockParts,
+  DIETARY_LABEL,
   formatHoursRange,
   formatHour,
   formatPrice,
+  isEateryOpenNow,
   priceLabel,
   requestTimeNow,
-  todayWeekday,
 } from "@/lib/format";
 import { getSession } from "@/lib/session";
 
@@ -39,7 +41,8 @@ export default async function EateryPage({ params }: PageProps<"/eateries/[id]">
   // Reading the clock makes this page request-time rendered, which is what
   // we want: busyness and "open today" are live.
   const now = await requestTimeNow();
-  const today = todayWeekday(now);
+  const today = campusClockParts(now).day;
+  const openNow = isEateryOpenNow(eatery.hours, now);
 
   return (
     <>
@@ -71,7 +74,28 @@ export default async function EateryPage({ params }: PageProps<"/eateries/[id]">
               level={eatery.busyness}
               waitMinutes={eatery.waitMinutes}
             />
+            <span
+              className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${
+                openNow
+                  ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
+                  : "bg-surface-muted text-muted"
+              }`}
+            >
+              {openNow ? "Open now" : "Closed"}
+            </span>
           </div>
+          {eatery.dietaryOptions.length > 0 ? (
+            <ul className="mt-2.5 flex flex-wrap gap-1.5">
+              {eatery.dietaryOptions.map((option) => (
+                <li
+                  key={option}
+                  className="rounded-full bg-surface-muted px-2.5 py-0.5 text-xs text-muted"
+                >
+                  {DIETARY_LABEL[option]}
+                </li>
+              ))}
+            </ul>
+          ) : null}
         </div>
         <Link
           href={`/report?eatery=${eatery.id}`}

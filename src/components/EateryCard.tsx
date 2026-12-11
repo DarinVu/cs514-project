@@ -3,6 +3,7 @@ import { BusynessBadge } from "./BusynessBadge";
 import { StarRating } from "./StarRating";
 import {
   BUSYNESS_CLASS,
+  DIETARY_LABEL,
   formatHoursRange,
   hoursForDay,
   priceLabel,
@@ -14,7 +15,7 @@ export function EateryCard({
   eatery,
   deals = [],
   today,
-  openNow,
+  isOpen,
   dietDishes,
 }: {
   eatery: Eatery;
@@ -22,8 +23,8 @@ export function EateryCard({
   deals?: Deal[];
   /** Passed down from the page so this component never reads the clock. */
   today: Weekday;
-  /** Open right now? Same reason as `today`. Omit to hide the pill. */
-  openNow?: boolean;
+  /** Whether the eatery is currently open, computed at request/render time. */
+  isOpen?: boolean;
   /** Dishes that fit the chosen diet filter. Omit when no diet is picked. */
   dietDishes?: { diet: Diet; count: number };
 }) {
@@ -65,7 +66,7 @@ export function EateryCard({
         <span className="text-muted">
           Today: <span className="text-foreground">{todayHours}</span>
         </span>
-        {openNow === undefined ? null : openNow ? (
+        {isOpen === undefined ? null : isOpen ? (
           <span
             className={`rounded-full px-2 py-0.5 font-medium ${BUSYNESS_CLASS.quiet}`}
           >
@@ -76,7 +77,7 @@ export function EateryCard({
             Closed now
           </span>
         )}
-        {dietDishes ? (
+        {dietDishes && dietDishes.count > 0 ? (
           <span className="rounded-full bg-surface-muted px-2 py-0.5 text-foreground">
             {dietDishes.count} {dietDishes.diet}{" "}
             {dietDishes.count === 1 ? "dish" : "dishes"}
@@ -87,6 +88,14 @@ export function EateryCard({
             Meal plan
           </span>
         ) : null}
+        {eatery.dietaryOptions.map((option) => (
+          <span
+            key={option}
+            className="rounded-full bg-surface-muted px-2 py-0.5 text-muted"
+          >
+            {DIETARY_LABEL[option]}
+          </span>
+        ))}
         {deals.length > 0 ? (
           <span className="rounded-full bg-accent-soft px-2 py-0.5 font-medium text-accent">
             {deals.length} {deals.length === 1 ? "deal" : "deals"}
