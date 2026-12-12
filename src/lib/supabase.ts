@@ -51,8 +51,9 @@ export type EateryCardRow = {
   review_count: number;
   pricyness: string;
   cuisine_type: string;
-  open_time: string;
-  close_time: string;
+  /** Today's hours; both null when the place is closed today. */
+  open_time: string | null;
+  close_time: string | null;
   meal_plan_options: boolean;
   num_deals: number;
 };

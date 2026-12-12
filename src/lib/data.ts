@@ -10,7 +10,7 @@
  */
 
 import { cache } from "react";
-import { utcHourToCampusHour } from "./format";
+import { todayWeekday, utcHourToCampusHour } from "./format";
 import {
   CURRENT_USER_ID,
   deals,
@@ -36,6 +36,7 @@ import type {
   Deal,
   Eatery,
   FriendActivity,
+  OpenHours,
   PriceLevel,
   TrafficPoint,
   User,
@@ -118,9 +119,23 @@ function daysAgoToIso(daysAgo: number): string {
 function toEatery(row: EateryCardRow): Eatery {
   const mock = mockEateries.find((e) => e.name === row.eatery_name);
   const overall = Number(row.average_rating ?? 0);
-  // The database has a single open/close time, so apply it to every day.
-  const open = row.open_time.slice(0, 5);
-  const close = row.close_time.slice(0, 5);
+  // get_eatery_cards returns *today's* hours only, and null for both when the
+  // place is closed today. So today's row comes from the database; the rest
+  // of the week falls back to the sample hours (or today's, if there are none).
+  const today = todayWeekday();
+  const todayHours: OpenHours =
+    row.open_time && row.close_time
+      ? {
+          day: today,
+          open: row.open_time.slice(0, 5),
+          close: row.close_time.slice(0, 5),
+        }
+      : { day: today, open: "00:00", close: "00:00", closed: true };
+  const hours: OpenHours[] = WEEKDAYS.map((day) =>
+    day === today
+      ? todayHours
+      : (mock?.hours.find((h) => h.day === day) ?? { ...todayHours, day }),
+  );
 
   return {
     id: eateryIdFor(row.eatery_name),
@@ -134,7 +149,7 @@ function toEatery(row: EateryCardRow): Eatery {
     acceptsMealPlan: row.meal_plan_options,
     dietaryOptions: mock?.dietaryOptions ?? [],
     emoji: mock?.emoji ?? "🍴",
-    hours: WEEKDAYS.map((day) => ({ day, open, close })),
+    hours,
     menu: mock?.menu ?? [],
     // Only the overall rating is in the database; the other four categories
     // are still sample data.
