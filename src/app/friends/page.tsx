@@ -108,8 +108,7 @@ export default async function FriendsPage() {
           <Card>
             <CardTitle>You might know</CardTitle>
             <p className="mb-3 text-xs text-muted">
-              Placeholder ranking by mutual friends. The real recommender will
-              also weigh where you both eat.
+              People you share the most mutual friends with.
             </p>
             <ul className="space-y-2">
               {suggested.map((user) => (

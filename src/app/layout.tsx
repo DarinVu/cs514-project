@@ -34,7 +34,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
           {children}
         </main>
         <footer className="border-t border-border px-4 py-6 text-center text-xs text-muted sm:px-6">
-          CS 514 team project · data shown is placeholder seed data
+          CS 514 team project
         </footer>
       </body>
     </html>
